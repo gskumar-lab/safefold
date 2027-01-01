@@ -1,0 +1,29 @@
+# Maintainer: SafeFold Contributors
+pkgname=safefold-app
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Zero-jargon, local-first folder backup and sync powered by Git"
+arch=('x86_64' 'aarch64')
+url="https://github.com/gskumar-lab/safefold"
+license=('MIT' 'Apache-2.0')
+depends=('qt6-base' 'libgit2' 'openssl' 'gcc-libs')
+makedepends=('cargo' 'cmake')
+source=()
+
+build() {
+  cd "$startdir/../.."
+  cargo build --release --locked -p sync-cli -p sync-tray
+  cmake -S apps/desktop -B apps/desktop/build -DCMAKE_BUILD_TYPE=Release
+  cmake --build apps/desktop/build -j"$(nproc)"
+}
+
+package() {
+  cd "$startdir/../.."
+  install -Dm755 target/release/safefold "$pkgdir/usr/bin/safefold"
+  install -Dm755 target/release/safefold-tray "$pkgdir/usr/bin/safefold-tray"
+  install -Dm755 apps/desktop/build/safefold-desktop "$pkgdir/usr/bin/safefold-desktop"
+
+  install -Dm644 packaging/linux/safefold.desktop "$pkgdir/usr/share/applications/safefold.desktop"
+  install -Dm644 packaging/linux/safefold-tray.desktop "$pkgdir/etc/xdg/autostart/safefold-tray.desktop"
+  install -Dm644 packaging/linux/safefold-daemon.service "$pkgdir/usr/lib/systemd/user/safefold-daemon.service"
+}

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=SafeFold
+GenericName=Folder Backup & Sync
+Comment=Keep your notes, ledgers, and books backed up and synced automatically
+Exec=safefold-desktop
+Icon=emblem-synchronizing
+Terminal=false
+Categories=Utility;FileTools;
+StartupNotify=true

@@ -1,0 +1,19 @@
+[package]
+name = "sync-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "safefold"
+path = "src/main.rs"
+
+[dependencies]
+chrono = { workspace = true }
+clap = { workspace = true }
+serde_json = { workspace = true }
+sync-auth = { path = "../sync-auth" }
+sync-core = { path = "../sync-core" }
+sync-daemon = { path = "../sync-daemon" }
+tokio = { workspace = true }
+uuid = { workspace = true }

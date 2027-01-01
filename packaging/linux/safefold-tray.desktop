@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=SafeFold Tray
+Comment=Background status indicator for SafeFold
+Exec=safefold-tray
+Icon=emblem-default
+Terminal=false
+Categories=Utility;
+X-GNOME-Autostart-enabled=true

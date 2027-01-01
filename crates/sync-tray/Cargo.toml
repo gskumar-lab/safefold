@@ -1,0 +1,14 @@
+[package]
+name = "sync-tray"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "safefold-tray"
+path = "src/main.rs"
+
+[dependencies]
+ksni = { workspace = true }
+sync-daemon = { path = "../sync-daemon" }
+tokio = { workspace = true }

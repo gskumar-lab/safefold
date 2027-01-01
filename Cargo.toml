@@ -1,0 +1,36 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/sync-core",
+    "crates/sync-lfs",
+    "crates/sync-auth",
+    "crates/sync-daemon",
+    "crates/sync-tray",
+    "crates/sync-cli",
+    "crates/sync-ffi",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+chrono = { version = "0.4", features = ["serde"] }
+clap = { version = "4.5", features = ["derive"] }
+git2 = { version = "0.20", default-features = false }
+keyring = { version = "3.6", features = ["linux-native", "windows-native"] }
+ksni = "0.3"
+notify = "7.0"
+notify-rust = { version = "4.11", default-features = false, features = ["z"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+tempfile = "3.14"
+thiserror = "2.0"
+tokio = { version = "1.43", features = ["full"] }
+toml = "0.8"
+uniffi = "0.28"
+uuid = { version = "1.11", features = ["v4"] }

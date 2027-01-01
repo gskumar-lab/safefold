@@ -1,0 +1,18 @@
+[package]
+name = "sync-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "staticlib", "rlib"]
+name = "safefold_ffi"
+
+[dependencies]
+sync-auth = { path = "../sync-auth" }
+sync-core = { path = "../sync-core" }
+thiserror = { workspace = true }
+uniffi = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
