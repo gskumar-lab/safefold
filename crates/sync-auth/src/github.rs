@@ -76,19 +76,22 @@ impl GitHubClient {
 
     pub async fn start_device_flow(&self, client_id: &str) -> Result<DeviceCodePrompt, AuthError> {
         let url = format!("{}/login/device/code", self.oauth_base);
-        let resp = self
-            .http
-            .post(url)
-            .header(ACCEPT, "application/json")
-            .form(&[("client_id", client_id), ("scope", "repo")])
-            .send()
-            .await
-            .map_err(|e| AuthError::Http(e.to_string()))?;
+        // GitHub Apps (client IDs starting with Iv/Ov) reject the OAuth `scope` parameter
+        // with HTTP 400 because permissions are configured on the GitHub App itself.
+        let is_github_app = client_id.starts_with("Iv") || client_id.starts_with("Ov");
+        let mut req = self.http.post(url).header(ACCEPT, "application/json");
+        req = if is_github_app {
+            req.form(&[("client_id", client_id)])
+        } else {
+            req.form(&[("client_id", client_id), ("scope", "repo")])
+        };
+        let resp = req.send().await.map_err(|e| AuthError::Http(e.to_string()))?;
 
         if !resp.status().is_success() {
+            let status = resp.status();
+            let body = resp.text().await.unwrap_or_default();
             return Err(AuthError::OAuth(format!(
-                "device flow start failed with HTTP {}",
-                resp.status()
+                "device flow start failed with HTTP {status}: {body}"
             )));
         }
 
