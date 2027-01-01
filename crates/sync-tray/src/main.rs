@@ -129,8 +129,20 @@ impl ksni::Tray for SafeFoldTray {
             .into(),
             MenuItem::Separator,
             StandardItem {
-                label: "Quit Tray".to_string(),
+                label: "Hide Tray Icon".to_string(),
                 activate: Box::new(|_| std::process::exit(0)),
+                ..Default::default()
+            }
+            .into(),
+            StandardItem {
+                label: "Stop Sync & Quit".to_string(),
+                activate: Box::new(|this: &mut Self| {
+                    let rt = this.rt.clone();
+                    rt.spawn(async {
+                        let _ = send_ipc_request(&ipc_socket_path(), &IpcRequest::Shutdown).await;
+                        std::process::exit(0);
+                    });
+                }),
                 ..Default::default()
             }
             .into(),

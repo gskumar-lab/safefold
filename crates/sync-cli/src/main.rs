@@ -59,6 +59,8 @@ enum Commands {
     Doctor,
     /// Run the background sync daemon.
     Daemon,
+    /// Stop the running background sync daemon cleanly.
+    Stop,
     /// Query live folder status from the running daemon.
     Status,
     /// Trigger an immediate sync on all folders via the running daemon.
@@ -159,6 +161,17 @@ async fn main() {
             .run_forever()
             .await
             .map_err(|e| e.to_string()),
+        Commands::Stop => {
+            let sock = ipc_socket_path();
+            match send_ipc_request(&sock, &IpcRequest::Shutdown).await {
+                Ok(IpcResponse::Ok) => {
+                    println!("Background sync service stopped.");
+                    Ok(())
+                }
+                Ok(other) => Err(format!("Unexpected daemon response: {other:?}")),
+                Err(e) => Err(format!("Daemon is not running ({e})")),
+            }
+        }
         Commands::Status => {
             let sock = ipc_socket_path();
             match send_ipc_request(&sock, &IpcRequest::ListStatus).await {

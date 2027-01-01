@@ -151,6 +151,7 @@ impl DaemonRunner {
                     }
                 }
                 Some((req, reply)) = cmd_rx.recv() => {
+                    let is_shutdown = matches!(req, IpcRequest::Shutdown);
                     let resp = self.handle_ipc_command(
                         req,
                         &mut config,
@@ -161,6 +162,10 @@ impl DaemonRunner {
                         github.as_ref(),
                     ).await;
                     let _ = reply.send(resp);
+                    if is_shutdown {
+                        let _ = std::fs::remove_file(&self.socket_path);
+                        return Ok(());
+                    }
                 }
                 _ = tick.tick() => {
                     let now = Instant::now();
@@ -538,6 +543,7 @@ impl DaemonRunner {
                 }
                 Err(e) => IpcResponse::Error(e.to_string()),
             },
+            IpcRequest::Shutdown => IpcResponse::Ok,
         }
     }
 

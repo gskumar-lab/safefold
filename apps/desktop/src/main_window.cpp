@@ -52,6 +52,17 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     scroll->setWidget(scrollContent);
     root->addWidget(scroll, 1);
 
+    auto *footer = new QHBoxLayout();
+    auto *hint = new QLabel("<span style='color:gray'>Closing this window keeps background syncing running.</span>");
+    auto *stopQuitBtn = new QPushButton("Stop Sync & Quit");
+    auto *closeWinBtn = new QPushButton("Close Window");
+    connect(stopQuitBtn, &QPushButton::clicked, this, &MainWindow::stopSyncAndQuit);
+    connect(closeWinBtn, &QPushButton::clicked, this, &QWidget::close);
+    footer->addWidget(hint, 1);
+    footer->addWidget(stopQuitBtn);
+    footer->addWidget(closeWinBtn);
+    root->addLayout(footer);
+
     setCentralWidget(central);
 
     m_pollTimer = new QTimer(this);
@@ -191,4 +202,15 @@ void MainWindow::openConflictResolver() {
     ConflictDialog dlg(this);
     dlg.exec();
     refreshStatus();
+}
+
+void MainWindow::stopSyncAndQuit() {
+    const auto ans = QMessageBox::question(
+        this,
+        "Stop Background Sync?",
+        "Stop SafeFold's background sync service and quit?\n\nYour files stay safe on disk, but automatic syncing will pause until you start SafeFold again.");
+    if (ans == QMessageBox::Yes) {
+        DaemonIpcClient::call("shutdown");
+        close();
+    }
 }

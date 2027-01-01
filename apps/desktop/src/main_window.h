@@ -16,6 +16,7 @@ private slots:
     void openAddFolderWizard();
     void syncAllNow();
     void openConflictResolver();
+    void stopSyncAndQuit();
 
 private:
     void clearFolderCards();

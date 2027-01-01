@@ -50,6 +50,9 @@ ConflictDialog::ConflictDialog(QWidget *parent) : QDialog(parent) {
     actions->addWidget(theirsBtn);
     actions->addWidget(bothBtn);
     actions->addStretch();
+    auto *closeBtn = new QPushButton("Close");
+    connect(closeBtn, &QPushButton::clicked, this, &QDialog::accept);
+    actions->addWidget(closeBtn);
     compareLayout->addLayout(actions);
 
     splitter->addWidget(m_list);

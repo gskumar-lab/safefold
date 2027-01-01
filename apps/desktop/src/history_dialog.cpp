@@ -39,6 +39,13 @@ HistoryDialog::HistoryDialog(const QString &folderId, const QString &folderName,
     tabs->addTab(deletedTab, "Deleted Files");
     root->addWidget(tabs, 1);
 
+    auto *footer = new QHBoxLayout();
+    footer->addStretch();
+    auto *closeBtn = new QPushButton("Close");
+    connect(closeBtn, &QPushButton::clicked, this, &QDialog::accept);
+    footer->addWidget(closeBtn);
+    root->addLayout(footer);
+
     loadHistory();
     loadDeleted();
 }

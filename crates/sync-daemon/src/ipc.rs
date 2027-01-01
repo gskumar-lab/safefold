@@ -73,6 +73,7 @@ pub enum IpcRequest {
         space_saver_depth: Option<u32>,
     },
     ReloadConfig,
+    Shutdown,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
