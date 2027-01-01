@@ -69,9 +69,9 @@ OnboardingDialog::OnboardingDialog(QWidget *parent) : QDialog(parent) {
 
     auto *recipeBox = new QGroupBox("What kind of files are in this folder?");
     auto *recipeLayout = new QVBoxLayout(recipeBox);
-    m_notesRadio = new QRadioButton("Notes & Knowledge (Markdown, Obsidian, Logseq)");
-    m_financeRadio = new QRadioButton("Finance & Ledgers (Journals, expense trackers)");
-    m_booksRadio = new QRadioButton("Books & eBooks (PDFs, EPUBs, cheatsheets)");
+    m_notesRadio = new QRadioButton("Notes && Knowledge (Markdown, Obsidian, Logseq)");
+    m_financeRadio = new QRadioButton("Finance && Ledgers (Journals, expense trackers)");
+    m_booksRadio = new QRadioButton("Books && eBooks (PDFs, EPUBs, cheatsheets)");
     m_generalRadio = new QRadioButton("General Folder (Personal documents)");
     m_notesRadio->setChecked(true);
     recipeLayout->addWidget(m_notesRadio);

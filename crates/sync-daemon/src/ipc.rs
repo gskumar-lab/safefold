@@ -57,9 +57,11 @@ pub enum IpcRequest {
         rel_path: String,
     },
     GetAccountStatus,
+    #[serde(rename = "start_github_login")]
     StartGitHubLogin {
         client_id: String,
     },
+    #[serde(rename = "complete_github_login")]
     CompleteGitHubLogin {
         client_id: String,
         prompt: DeviceCodePrompt,
