@@ -1958,6 +1958,7 @@ dependencies = [
  "serde_json",
  "sync-auth",
  "sync-core",
+ "sync-lfs",
  "tempfile",
  "thiserror 2.0.30",
  "tokio",

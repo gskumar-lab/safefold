@@ -17,7 +17,7 @@ use std::fs;
 use std::path::Path;
 use std::time::{Duration, SystemTime};
 use sync_auth::StoredCredential;
-use sync_lfs::store_local_object;
+use sync_lfs::{parse_pointer, store_local_object, LfsPointer};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SyncOutcome {
@@ -309,6 +309,37 @@ pub fn list_deleted_files(
         }
     }
     Ok(deleted)
+}
+
+/// Scans small text files in `root` for Git LFS pointer files so `sync-daemon`
+/// can transfer corresponding blobs via `LfsHttpClient`.
+pub fn collect_lfs_pointers_in_dir(root: &Path) -> Vec<LfsPointer> {
+    let mut pointers = Vec::new();
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.file_name().and_then(|n| n.to_str()) == Some(".git") {
+                continue;
+            }
+            let Ok(meta) = entry.metadata() else {
+                continue;
+            };
+            if meta.is_dir() {
+                stack.push(path);
+            } else if meta.is_file() && meta.len() <= 1024 {
+                if let Ok(bytes) = fs::read(&path) {
+                    if let Some(ptr) = parse_pointer(&bytes) {
+                        pointers.push(ptr);
+                    }
+                }
+            }
+        }
+    }
+    pointers
 }
 
 /// Restores a file from a past snapshot commit into the working directory and snapshots it.

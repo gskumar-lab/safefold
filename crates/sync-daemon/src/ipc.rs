@@ -2,6 +2,7 @@ use crate::error::DaemonError;
 use crate::state::{FolderHealth, StoredConflict};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
+use sync_auth::{DeviceCodePrompt, RemoteSyncedFolder};
 use sync_core::{
     ConflictResolutionChoice, DeletedFileEntry, FolderRecipe, HistoryEntry, PreflightReport,
 };
@@ -55,6 +56,22 @@ pub enum IpcRequest {
         commit_id: String,
         rel_path: String,
     },
+    GetAccountStatus,
+    StartGitHubLogin {
+        client_id: String,
+    },
+    CompleteGitHubLogin {
+        client_id: String,
+        prompt: DeviceCodePrompt,
+    },
+    DiscoverCloudFolders,
+    JoinCloudFolder {
+        name: String,
+        local_path: String,
+        remote_url: String,
+        recipe: FolderRecipe,
+        space_saver_depth: Option<u32>,
+    },
     ReloadConfig,
 }
 
@@ -81,10 +98,20 @@ pub struct ConflictPreviewDto {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AccountStatusDto {
+    pub signed_in: bool,
+    pub username: Option<String>,
+    pub email: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "status", content = "data", rename_all = "snake_case")]
 pub enum IpcResponse {
     Pong,
     DoctorReport(PreflightReport),
+    AccountStatus(AccountStatusDto),
+    DevicePrompt(DeviceCodePrompt),
+    CloudFolders(Vec<RemoteSyncedFolder>),
     StatusList(Vec<FolderStatusDto>),
     Conflicts(Vec<StoredConflict>),
     ConflictPreview(ConflictPreviewDto),

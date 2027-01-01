@@ -11,7 +11,8 @@ pub mod state;
 
 pub use error::DaemonError;
 pub use ipc::{
-    send_ipc_request, ConflictPreviewDto, FolderStatusDto, IpcRequest, IpcResponse,
+    send_ipc_request, AccountStatusDto, ConflictPreviewDto, FolderStatusDto, IpcRequest,
+    IpcResponse,
 };
 pub use paths::{config_file_path, ipc_socket_path, state_db_path};
 pub use runner::DaemonRunner;

@@ -1,0 +1,57 @@
+name: SafeFold CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  rust-test:
+    name: Rust Workspace (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Linux system dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libgit2-dev libssl-dev
+      - name: Run workspace tests
+        run: cargo test --locked --workspace
+
+  desktop-qt6:
+    name: Qt 6 Desktop (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt 6 on Ubuntu
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y cmake qt6-base-dev
+      - name: Install Qt 6 on Windows
+        if: runner.os == 'Windows'
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.1"
+      - name: Configure & Build Desktop App
+        run: |
+          cmake -S apps/desktop -B apps/desktop/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build apps/desktop/build --parallel
+
+  android-ffi-check:
+    name: Android UniFFI & Gradle Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - name: Check sync-ffi crate
+        run: cargo test --locked -p sync-ffi

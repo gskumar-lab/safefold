@@ -1,6 +1,7 @@
 use crate::error::DaemonError;
 use crate::ipc::{
-    handle_ipc_stream, ConflictPreviewDto, FolderStatusDto, IpcRequest, IpcResponse,
+    handle_ipc_stream, AccountStatusDto, ConflictPreviewDto, FolderStatusDto, IpcRequest,
+    IpcResponse,
 };
 use crate::notify::{DesktopNotifier, NotificationDispatcher};
 use crate::paths::{config_file_path, ipc_socket_path, state_db_path};
@@ -14,10 +15,11 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 use sync_auth::{CredentialStore, GitHubClient, OsKeyringStore, StoredCredential};
 use sync_core::{
-    init_folder, inspect_system_environment, list_deleted_files, list_history, resolve_conflict,
-    restore_file_version, sync_once, validate_candidate_folder, AppConfig, DebounceTracker,
-    SyncOptions, SyncedFolderConfig,
+    clone_from_remote, collect_lfs_pointers_in_dir, init_folder, inspect_system_environment,
+    list_deleted_files, list_history, resolve_conflict, restore_file_version, sync_once,
+    validate_candidate_folder, AppConfig, DebounceTracker, SyncOptions, SyncedFolderConfig,
 };
+use sync_lfs::LfsHttpClient;
 use tokio::sync::{mpsc, Mutex};
 
 struct FolderRuntime {
@@ -413,6 +415,90 @@ impl DaemonRunner {
                     Err(e) => IpcResponse::Error(e.user_message()),
                 }
             }
+            IpcRequest::GetAccountStatus => match load_default_credential() {
+                Some(c) => IpcResponse::AccountStatus(AccountStatusDto {
+                    signed_in: true,
+                    username: Some(c.username),
+                    email: Some(c.email),
+                }),
+                None => IpcResponse::AccountStatus(AccountStatusDto {
+                    signed_in: false,
+                    username: None,
+                    email: None,
+                }),
+            },
+            IpcRequest::StartGitHubLogin { client_id } => {
+                let Ok(gh) = GitHubClient::new() else {
+                    return IpcResponse::Error("could not initialize HTTP client".to_string());
+                };
+                match gh.start_device_flow(&client_id).await {
+                    Ok(prompt) => IpcResponse::DevicePrompt(prompt),
+                    Err(e) => IpcResponse::Error(e.to_string()),
+                }
+            }
+            IpcRequest::CompleteGitHubLogin { client_id, prompt } => {
+                let Ok(gh) = GitHubClient::new() else {
+                    return IpcResponse::Error("could not initialize HTTP client".to_string());
+                };
+                match gh.poll_device_token(&client_id, &prompt).await {
+                    Ok(cred) => {
+                        if let Err(e) = OsKeyringStore.save(&cred) {
+                            return IpcResponse::Error(e.to_string());
+                        }
+                        config.device.author_name = cred.username.clone();
+                        config.device.author_email = cred.email.clone();
+                        let _ = config.save_to_path(&self.config_path);
+                        IpcResponse::AccountStatus(AccountStatusDto {
+                            signed_in: true,
+                            username: Some(cred.username),
+                            email: Some(cred.email),
+                        })
+                    }
+                    Err(e) => IpcResponse::Error(e.to_string()),
+                }
+            }
+            IpcRequest::DiscoverCloudFolders => {
+                let Some(cred) = load_default_credential() else {
+                    return IpcResponse::Error("Sign in with GitHub first.".to_string());
+                };
+                let Ok(gh) = GitHubClient::new() else {
+                    return IpcResponse::Error("could not initialize HTTP client".to_string());
+                };
+                match gh.list_safefold_repos(&cred.access_token).await {
+                    Ok(repos) => IpcResponse::CloudFolders(repos),
+                    Err(e) => IpcResponse::Error(e.to_string()),
+                }
+            }
+            IpcRequest::JoinCloudFolder {
+                name,
+                local_path,
+                remote_url,
+                recipe,
+                space_saver_depth,
+            } => {
+                let path = PathBuf::from(local_path);
+                let home = sync_core::preflight::home_dir_from_env();
+                if let Err(e) =
+                    validate_candidate_folder(&path, &config.folders, home.as_deref(), false)
+                {
+                    return IpcResponse::Error(e.user_message());
+                }
+                let mut folder_cfg =
+                    SyncedFolderConfig::new(name, path, Some(remote_url.clone()), recipe);
+                folder_cfg.space_saver_depth = space_saver_depth;
+                let cred = load_default_credential();
+                if let Err(e) =
+                    clone_from_remote(&folder_cfg, &config.device, &remote_url, cred.as_ref())
+                {
+                    return IpcResponse::Error(e.user_message());
+                }
+                config.folders.push(folder_cfg);
+                if let Err(e) = config.save_to_path(&self.config_path) {
+                    return IpcResponse::Error(e.user_message());
+                }
+                *runtimes = setup_runtimes(config, watcher);
+                IpcResponse::Ok
+            }
             IpcRequest::PauseFolder { folder_id, paused } => {
                 if let Some(f) = config.folders.iter_mut().find(|f| f.id == folder_id) {
                     f.paused = paused;
@@ -475,6 +561,23 @@ impl DaemonRunner {
         .await;
 
         let now = Instant::now();
+        if let Ok(Ok(ref outcome)) = res {
+            if folder.auto_lfs {
+                if let (Some(url), Ok(lfs)) = (&folder.remote_url, LfsHttpClient::new()) {
+                    if url.starts_with("https://") || url.starts_with("http://") {
+                        let ptrs = collect_lfs_pointers_in_dir(&folder.local_path);
+                        let auth = cred.map(|c| (c.username.as_str(), c.access_token.as_str()));
+                        let git_dir = folder.local_path.join(".git");
+                        if !ptrs.is_empty() {
+                            let _ = lfs.upload_objects(url, auth, &git_dir, &ptrs).await;
+                            if outcome.fast_forwarded || outcome.merged_cleanly {
+                                let _ = lfs.download_objects(url, auth, &git_dir, &ptrs).await;
+                            }
+                        }
+                    }
+                }
+            }
+        }
         let store = state_store.lock().await;
         let prev = store.get_repo_state(&folder.id).ok().flatten();
 

@@ -15,8 +15,9 @@ pub use conflict::{
 };
 pub use debounce::{should_ignore_event_path, DebounceTracker};
 pub use engine::{
-    clone_from_remote, init_folder, list_deleted_files, list_history, resolve_conflict,
-    restore_file_version, sync_once, DeletedFileEntry, HistoryEntry, SyncOptions, SyncOutcome,
+    clone_from_remote, collect_lfs_pointers_in_dir, init_folder, list_deleted_files, list_history,
+    resolve_conflict, restore_file_version, sync_once, DeletedFileEntry, HistoryEntry, SyncOptions,
+    SyncOutcome,
 };
 pub use error::SyncError;
 pub use preflight::{inspect_system_environment, validate_candidate_folder, FolderScanSummary, PreflightReport};
